@@ -36,8 +36,7 @@ public class Lexer {
                         spaceCount++;
                     }
                     else if (ch == '\t') {
-                        throw new LexerException(
-                                "Использование табуляции в отступе запрещено. " +
+                        throw new LexerException("Использование табуляции в отступе запрещено. " +
                                         "Используйте пробелы.", lineNumber, spaceCount + 1
                         );
                     }
@@ -47,8 +46,7 @@ public class Lexer {
                 }
 
                 if (spaceCount % 4 != 0){
-                    throw new LexerException(
-                            "Некорректный отступ: обнаружено " + spaceCount + " пробелов. " +
+                    throw new LexerException("Некорректный отступ: обнаружено " + spaceCount + " пробелов. " +
                                     "Отступ должен быть кратен " + INDENT_WIDTH + ".", lineNumber, 1
                     );
                 }
@@ -61,9 +59,7 @@ public class Lexer {
                 }
                 else if (spaceCount <= previousIndent){
                     if (!indentStack.contains(spaceCount)) {
-
-                        throw new LexerException(
-                                "Несогласованный отступ: " + spaceCount + " пробелов. " +
+                        throw new LexerException("Несогласованный отступ: " + spaceCount + " пробелов. " +
                                         "Допустимые уровни: " + indentStack, lineNumber, 1
                         );
                     }
@@ -129,7 +125,6 @@ public class Lexer {
                     char current = source.charAt(index);
 
                     if (Character.isLetterOrDigit(current) || current == '_') {
-
                         index++;
                     }
                     else {
@@ -139,19 +134,13 @@ public class Lexer {
 
                 String identifier = source.substring(start, index);
                 if (identifier.length() > MAX_IDENTIFIER_LENGTH) {
-
-                    throw new LexerException(
-                            "Идентификатор '" + identifier +
+                    throw new LexerException("Идентификатор '" + identifier +
                                     "' превышает допустимую длину " + MAX_IDENTIFIER_LENGTH +
                                     " символов.", lineNumber, columnOffset + start + 1
                     );
                 }
 
-                TokenType type = TokenManager.SPECIAL_WORDS.getOrDefault(
-                        identifier,
-                        TokenType.IDENTIFIER
-                );
-
+                TokenType type = TokenManager.SPECIAL_WORDS.getOrDefault(identifier, TokenType.IDENTIFIER);
                 tokens.add(new Token(type, identifier, lineNumber, columnOffset + start + 1));
                 continue;
             }
@@ -174,8 +163,7 @@ public class Lexer {
                 index++;
             }
             else {
-                throw new LexerException(
-                        "Недопустимый символ '" + ch + "'.",
+                throw new LexerException("Недопустимый символ '" + ch + "'.",
                         lineNumber, columnOffset + index + 1
                 );
             }

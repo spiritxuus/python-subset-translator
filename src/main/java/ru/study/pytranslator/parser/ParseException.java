@@ -8,8 +8,7 @@ public class ParseException extends Exception {
 
     public ParseException(String message, int line, int column) {
 
-        super(
-                "Синтаксическая ошибка (строка " + line +
+        super("Синтаксическая ошибка (строка " + line +
                         ", столбец " + column + "): " + message
         );
 

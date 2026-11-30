@@ -16,7 +16,7 @@ public class AscendingParser {
     private boolean isAccepted;
 
     //debug
-    private boolean debug = false;
+    private boolean debug = true;
 
     public AscendingParser(List<Token> tokens) {
         this.tokens = prepareTokens(tokens);
@@ -42,8 +42,7 @@ public class AscendingParser {
 
         while (!isAccepted){
             if (++steps > maxSteps) {
-                throw new IllegalStateException(
-                        "Превышено количество шагов автомата. " +
+                throw new IllegalStateException("Превышено количество шагов автомата. " +
                                 "Возможен бесконечный цикл."
                 );
             }
@@ -55,8 +54,7 @@ public class AscendingParser {
     private void executeState() throws ParseException {
         //TODO: debug
         if (debug){
-            System.out.println(
-                    "State: " + state +
+            System.out.println("State: " + state +
                             " | Stack: " + lexemeStack +
                             " | State stack: " + stateStack +
                             " | Input: " + currentInput()
@@ -273,8 +271,7 @@ public class AscendingParser {
                 found += " ('" + actual.getValue() + "')";
             }
 
-            return new ParseException(
-                    "Состояние " + state +
+            return new ParseException("Состояние " + state +
                             ": ожидалось " + expected +
                             ", найдено " + found + ".", actual.getLine(), actual.getColumn()
             );
@@ -289,8 +286,7 @@ public class AscendingParser {
             column = last.getColumn() + last.getValue().length();
         }
 
-        return new ParseException(
-                "Состояние " + state +
+        return new ParseException("Состояние " + state +
                         ": ожидалось " + expected +
                         ", обнаружен конец файла.", line, column
         );

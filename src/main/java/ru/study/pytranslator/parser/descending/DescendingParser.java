@@ -10,7 +10,6 @@ public class DescendingParser {
     private final List<Token> tokens;
     private int index;
 
-    //TODO: тест различных вариантов
     public DescendingParser(List<Token> tokens){
         this.tokens = List.copyOf(tokens);
         this.index = 0;
@@ -486,8 +485,7 @@ public class DescendingParser {
         Token token = current();
 
         if (token != null) {
-            return new ParseException(
-                    "Ожидалось " + expected +
+            return new ParseException("Ожидалось " + expected +
                             ", найдено " + token.getType() +
                             " ('" + token.getValue() + "').",
                     token.getLine(), token.getColumn()
@@ -503,8 +501,7 @@ public class DescendingParser {
             column = last.getColumn();
         }
 
-        return new ParseException(
-                "Ожидалось " + expected +
+        return new ParseException("Ожидалось " + expected +
                         ", но обнаружен конец файла.", line, column
         );
     }
