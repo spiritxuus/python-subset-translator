@@ -35,7 +35,7 @@ public class Lexer {
                     if (ch == ' ') {
                         spaceCount++;
                     }
-                    else if (ch == '\t') {
+                    else if (ch == '\t') { //TODO: swap
                         throw new LexerException("Использование табуляции в отступе запрещено. " +
                                         "Используйте пробелы.", lineNumber, spaceCount + 1
                         );

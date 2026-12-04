@@ -9,8 +9,8 @@ public class Token {
     private final int column;
 
     public Token(TokenType type, String value, int line, int column){
-        this.type = Objects.requireNonNull(type, "Token value cannot be null");;
-        this.value = Objects.requireNonNull(value, "Token value cannot be null");;
+        this.type = Objects.requireNonNull(type, "Token value cannot be null");
+        this.value = Objects.requireNonNull(value, "Token value cannot be null");
         this.line = line;
         this.column = column;
     }
