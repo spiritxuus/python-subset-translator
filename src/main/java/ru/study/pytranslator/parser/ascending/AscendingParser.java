@@ -5,7 +5,6 @@ import ru.study.pytranslator.lexer.TokenType;
 import ru.study.pytranslator.parser.ParseException;
 import java.util.*;
 
-//TODO: подробные тесты на нескольких вариантах, состояние 33 or, блоки elif else
 public class AscendingParser {
     private final List<Token> tokens;
     private int nextToken;

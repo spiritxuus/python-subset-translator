@@ -34,9 +34,40 @@ public class TranslationResult {
         return nextTokenIndex;
     }
 
+
     @Override
     public String toString() {
-        return "Polish notation:\n" + getReversePolishNotation() +
-                "\nMatrix:\n" + getOperationMatrix();
+        StringBuilder builder = new StringBuilder();
+
+        builder.append("Обратная польская запись:\n");
+        builder.append(String.join(" ", reversePolishNotation));
+
+        builder.append("\n\nМатрица операций:\n");
+        builder.append(String.format(
+                "%-5s %-12s %-15s %-15s %-10s%n",
+                "№", "Операция", "Операнд 1", "Операнд 2", "Результат"
+        ));
+
+        if (operationMatrix.isEmpty()) {
+            builder.append("Операций нет.\n");
+        } else {
+            for (int i = 0; i < operationMatrix.size(); i++) {
+                OperationRow row = operationMatrix.get(i);
+
+                builder.append(String.format(
+                        "%-5d %-12s %-15s %-15s %-10s%n",
+                        i + 1,
+                        row.getOperator(),
+                        row.getFirstOperand(),
+                        row.getSecondOperand() == null ? "—" : row.getSecondOperand(),
+                        row.getResult()
+                ));
+            }
+        }
+
+        builder.append("\nИтоговый операнд: ").append(resultOperand);
+        builder.append("\nСледующий индекс токена: ").append(nextTokenIndex);
+        return builder.toString();
     }
+
 }
