@@ -33,4 +33,10 @@ public class TranslationResult {
     public int getNextTokenIndex() {
         return nextTokenIndex;
     }
+
+    @Override
+    public String toString() {
+        return "Polish notation:\n" + getReversePolishNotation() +
+                "\nMatrix:\n" + getOperationMatrix();
+    }
 }

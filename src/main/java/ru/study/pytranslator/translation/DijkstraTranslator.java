@@ -174,7 +174,7 @@ public class DijkstraTranslator {
     private void processClosingBracket(Token closingBracket) throws TranslationException {
         boolean openingBracketFound = false;
 
-        while (!operandStack.isEmpty()) {
+        while (!operatorStack.isEmpty()) {
             Token operator = operatorStack.pop();
 
             if (operator.getType() == TokenType.LPAR) {
@@ -195,7 +195,7 @@ public class DijkstraTranslator {
         String secondOperand = null;
 
         if (operator.getType() == TokenType.NOT) {
-            if (operatorStack.isEmpty()) {
+            if (operandStack.isEmpty()) {
                 throw error( "Для операции NOT отсутствует операнд.", operator);
             }
 

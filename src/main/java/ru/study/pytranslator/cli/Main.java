@@ -6,6 +6,9 @@ import ru.study.pytranslator.lexer.Token;
 import ru.study.pytranslator.parser.ParseException;
 import ru.study.pytranslator.parser.ascending.AscendingParser;
 import ru.study.pytranslator.parser.descending.DescendingParser;
+import ru.study.pytranslator.translation.DijkstraTranslator;
+import ru.study.pytranslator.translation.TranslationException;
+import ru.study.pytranslator.translation.TranslationResult;
 
 import java.io.*;
 import java.nio.file.Path;
@@ -14,11 +17,12 @@ import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
-        Path path = Path.of("D:\\projects\\Java\\ТАИФЯ\\python-subset-translator-coursework\\src\\main\\resources\\examples\\basic_example");
-
+        Path path = Path.of("D:\\projects\\Java\\ТАИФЯ\\python-subset-translator-coursework\\src\\main\\resources\\examples\\translator_test");
         try (Scanner scanner = new Scanner(System.in)) {
             Lexer lexer = new Lexer();
             List<Token> tokens = lexer.tokenize(path);
+            DijkstraTranslator translator = new DijkstraTranslator(tokens, 0);
+            TranslationResult result = translator.translate();
 
             System.out.println("_____________Lexer____________");
             for (Token token : tokens) {
@@ -29,6 +33,7 @@ public class Main {
             System.out.println("1 - Нисходящий анализатор (LL)");
             System.out.println("2 - Восходящий анализатор (LR)");
             System.out.println("3 - Оба варианта");
+            System.out.println("4 - Тест анализатора");
             System.out.print("Ваш выбор: ");
 
             String choice = scanner.nextLine().trim();
@@ -47,11 +52,14 @@ public class Main {
                     new AscendingParser(tokens).parse();
                     System.out.println("Синтаксических ошибок не найдено (восходящий анализатор).");
                 }
-                default -> System.out.println("Неверный ввод. Введите 1, 2 или 3.");
+                case "4" -> {
+                    System.out.println(result.toString());
+                }
+                default -> System.out.println("Неверный ввод.");
             }
         } catch (IOException e) {
             System.err.println("Reading error: " + e.getMessage());
-        } catch (LexerException | ParseException e) {
+        } catch (LexerException | ParseException | TranslationException e) {
             System.err.println(e.getMessage());
         }
     }
