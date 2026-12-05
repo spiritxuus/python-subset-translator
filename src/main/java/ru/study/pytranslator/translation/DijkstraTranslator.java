@@ -111,7 +111,6 @@ public class DijkstraTranslator {
                 continue;
             }
 
-            // Любой другой токен внутри выражения является ошибкой.
             throw error("Недопустимый токен в выражении: " + token.getValue(), token);
         }
 
@@ -138,11 +137,7 @@ public class DijkstraTranslator {
 
         String resultOperand = operandStack.pop();
 
-        return new TranslationResult(reversePolishNotation,
-                operationMatrix,
-                resultOperand,
-                currentIndex
-        );
+        return new TranslationResult(reversePolishNotation, operationMatrix, resultOperand, currentIndex);
     }
 
     private void processOperand(Token token) {
@@ -212,10 +207,7 @@ public class DijkstraTranslator {
 
         String result = generateTemporaryName();
         String operatorName = operator.getValue();
-        operationMatrix.add(new OperationRow(operatorName,
-                firstOperand,
-                secondOperand,
-                result));
+        operationMatrix.add(new OperationRow(operatorName, firstOperand, secondOperand, result));
         reversePolishNotation.add(operatorName);
         operandStack.push(result);
     }

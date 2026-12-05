@@ -3,6 +3,9 @@ package ru.study.pytranslator.parser.ascending;
 import ru.study.pytranslator.lexer.Token;
 import ru.study.pytranslator.lexer.TokenType;
 import ru.study.pytranslator.parser.ParseException;
+import ru.study.pytranslator.translation.DijkstraTranslator;
+import ru.study.pytranslator.translation.TranslationException;
+import ru.study.pytranslator.translation.TranslationResult;
 import java.util.*;
 
 public class AscendingParser {
@@ -13,7 +16,11 @@ public class AscendingParser {
     private final Deque<Integer> stateStack = new ArrayDeque<>();
     private final Deque<Integer> indentStack = new ArrayDeque<>();
     private boolean isAccepted;
-
+    private final List<TranslationResult> translationResults = new ArrayList<>();
+    //результат арифм. выр
+    private TranslationResult pendingAssignmentTranslation;
+    //результат лог.выр
+    private TranslationResult pendingLogicalTranslation;
     //debug
     private boolean debug = true;
 
@@ -24,6 +31,9 @@ public class AscendingParser {
     }
 
     public void parse() throws ParseException {
+        translationResults.clear();
+        pendingAssignmentTranslation = null;
+        pendingLogicalTranslation = null;
         nextToken = 0;
         state = 0;
         isAccepted = false;
@@ -48,6 +58,34 @@ public class AscendingParser {
 
             executeState();
         }
+    }
+
+    private TranslationResult translateCurrentExpression() throws ParseException {
+        try {
+            DijkstraTranslator translator = new DijkstraTranslator(tokens, nextToken);
+            TranslationResult result = translator.translate();
+            translationResults.add(result);
+
+            return result;
+        } catch (TranslationException exception) {
+            throw new ParseException("Ошибка трансляции выражения: " + exception.getMessage(),
+                    exception.getLine(), exception.getColumn()
+            );
+        }
+    }
+
+    private void verifyTranslationPosition(TranslationResult result, String expressionName) throws ParseException {
+        if (result == null) {
+            throw error("результат трансляции " + expressionName);
+        }
+
+        if (result.getNextTokenIndex() != nextToken) {
+            throw error("совпадение позиции после трансляции " + expressionName);
+        }
+    }
+
+    public List<TranslationResult> getTranslationResults() {
+        return Collections.unmodifiableList(translationResults);
     }
 
     private void executeState() throws ParseException {
@@ -257,39 +295,6 @@ public class AscendingParser {
         }
     }
 
-    private ParseException error(String expected) {
-        Token actual = currentInput();
-
-        if (actual != null) {
-            String found = toGrammarSymbol(actual);
-
-            if (actual.getType() == TokenType.P) {
-                found += " (отступ " + actual.getValue() + ")";
-            }
-            else {
-                found += " ('" + actual.getValue() + "')";
-            }
-
-            return new ParseException("Состояние " + state +
-                            ": ожидалось " + expected +
-                            ", найдено " + found + ".", actual.getLine(), actual.getColumn()
-            );
-        }
-
-        int line = 1;
-        int column = 1;
-
-        if (!tokens.isEmpty()) {
-            Token last = tokens.get(tokens.size() - 1);
-            line = last.getLine();
-            column = last.getColumn() + last.getValue().length();
-        }
-
-        return new ParseException("Состояние " + state +
-                        ": ожидалось " + expected +
-                        ", обнаружен конец файла.", line, column
-        );
-    }
 
     private static List<Token> prepareTokens(List<Token> source) {
         List<Token> result = new ArrayList<>();
@@ -514,6 +519,7 @@ public class AscendingParser {
     private void state10() throws ParseException {
         switch (topSymbol()) {
             case "=":
+                pendingAssignmentTranslation = translateCurrentExpression();
                 shift(TokenType.IDENTIFIER, TokenType.LITERAL);
                 break;
             case "<арифм_выр>":
@@ -549,6 +555,7 @@ public class AscendingParser {
     private void state12() throws ParseException {
         switch (topSymbol()) {
             case ",":
+                pendingAssignmentTranslation = translateCurrentExpression();
                 shift(TokenType.IDENTIFIER, TokenType.LITERAL);
                 break;
             case "<арифм_выр>":
@@ -570,6 +577,8 @@ public class AscendingParser {
 
     private void state13() throws ParseException {
         if ("<арифм_выр>".equals(topSymbol())) {
+            verifyTranslationPosition(pendingAssignmentTranslation, "арифметического выражения");
+            pendingAssignmentTranslation = null;
             reduce(5, "<множ>");
             return;
         }
@@ -578,6 +587,8 @@ public class AscendingParser {
 
     private void state14() throws ParseException {
         if ("<арифм_выр>".equals(topSymbol())) {
+            verifyTranslationPosition(pendingAssignmentTranslation, "арифметического выражения");
+            pendingAssignmentTranslation = null;
             reduce(3, "<множ>");
             return;
         }
@@ -701,6 +712,7 @@ public class AscendingParser {
     private void state24() throws ParseException {
         switch (topSymbol()) {
             case "if":
+                pendingLogicalTranslation = translateCurrentExpression();
                 shift(TokenType.LPAR, TokenType.NOT, TokenType.IDENTIFIER, TokenType.LITERAL);
                 break;
             case "<part>":
@@ -813,6 +825,12 @@ public class AscendingParser {
     private void state27() throws ParseException {
         switch (topSymbol()) {
             case "<лог_выр>":
+                Token next = currentInput();
+                if (next != null && next.getType() == TokenType.COLON) {
+                    verifyTranslationPosition(pendingLogicalTranslation, "логического выражения");
+                    pendingLogicalTranslation = null;
+                }
+                
                 shift(TokenType.COLON, TokenType.OR);
                 break;
             case ":":
@@ -1241,6 +1259,7 @@ public class AscendingParser {
     private void state51() throws ParseException {
         switch (topSymbol()) {
             case "elif":
+                pendingLogicalTranslation = translateCurrentExpression();
                 shift(TokenType.LPAR, TokenType.NOT, TokenType.IDENTIFIER, TokenType.LITERAL);
                 break;
             case "<part>":
@@ -1448,5 +1467,39 @@ public class AscendingParser {
             default:
                 throw error("and");
         }
+    }
+
+    private ParseException error(String expected) {
+        Token actual = currentInput();
+
+        if (actual != null) {
+            String found = toGrammarSymbol(actual);
+
+            if (actual.getType() == TokenType.P) {
+                found += " (отступ " + actual.getValue() + ")";
+            }
+            else {
+                found += " ('" + actual.getValue() + "')";
+            }
+
+            return new ParseException("Состояние " + state +
+                    ": ожидалось " + expected +
+                    ", найдено " + found + ".", actual.getLine(), actual.getColumn()
+            );
+        }
+
+        int line = 1;
+        int column = 1;
+
+        if (!tokens.isEmpty()) {
+            Token last = tokens.get(tokens.size() - 1);
+            line = last.getLine();
+            column = last.getColumn() + last.getValue().length();
+        }
+
+        return new ParseException("Состояние " + state +
+                ": ожидалось " + expected +
+                ", обнаружен конец файла.", line, column
+        );
     }
 }

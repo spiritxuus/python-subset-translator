@@ -15,14 +15,51 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Scanner;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Scanner;
+import java.util.stream.Stream;
+
 public class Main {
     public static void main(String[] args) {
-        Path path = Path.of("D:\\projects\\Java\\ТАИФЯ\\python-subset-translator-coursework\\src\\main\\resources\\examples\\translator_test");
+        Path examplesDir = Path.of("D:\\projects\\Java\\ТАИФЯ\\python-subset-translator-coursework\\src\\main\\resources\\examples");
+
         try (Scanner scanner = new Scanner(System.in)) {
+            List<Path> files;
+            try (Stream<Path> stream = Files.list(examplesDir)) {
+                files = stream.filter(Files::isRegularFile).toList();
+            }
+
+            if (files.isEmpty()) {
+                System.out.println("В папке нет файлов.");
+                return;
+            }
+
+            System.out.println("Выберите файл для анализа:");
+            for (int i = 0; i < files.size(); i++) {
+                System.out.println((i + 1) + " - " + files.get(i).getFileName());
+            }
+            System.out.print("Номер файла: ");
+
+            Path selectedFile;
+            try {
+                int fileChoice = Integer.parseInt(scanner.nextLine().trim());
+                if (fileChoice < 1 || fileChoice > files.size()) {
+                    System.out.println("Неверный номер файла.");
+                    return;
+                }
+                selectedFile = files.get(fileChoice - 1);
+            } catch (NumberFormatException e) {
+                System.out.println("Ошибка: нужно ввести число.");
+                return;
+            }
+
+            System.out.println("\nВыбран файл: " + selectedFile.getFileName());
+
             Lexer lexer = new Lexer();
-            List<Token> tokens = lexer.tokenize(path);
-            DijkstraTranslator translator = new DijkstraTranslator(tokens, 0);
-            TranslationResult result = translator.translate();
+            List<Token> tokens = lexer.tokenize(selectedFile);
 
             System.out.println("_____________Lexer____________");
             for (Token token : tokens) {
@@ -38,24 +75,28 @@ public class Main {
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
-                case "1" -> {
+                case "1":
                     new DescendingParser(tokens).parse();
                     System.out.println("Синтаксических ошибок не найдено (нисходящий анализатор).");
-                }
-                case "2" -> {
+                    break;
+                case "2":
                     new AscendingParser(tokens).parse();
                     System.out.println("Синтаксических ошибок не найдено (восходящий анализатор).");
-                }
-                case "3" -> {
+                    break;
+                case "3":
                     new DescendingParser(tokens).parse();
                     System.out.println("Синтаксических ошибок не найдено (нисходящий анализатор).");
                     new AscendingParser(tokens).parse();
                     System.out.println("Синтаксических ошибок не найдено (восходящий анализатор).");
-                }
-                case "4" -> {
+                    break;
+                case "4":
+                    DijkstraTranslator translator = new DijkstraTranslator(tokens, 0);
+                    TranslationResult result = translator.translate();
                     System.out.println(result.toString());
-                }
-                default -> System.out.println("Неверный ввод.");
+                    break;
+                default:
+                    System.out.println("Неверный ввод.");
+                    break;
             }
         } catch (IOException e) {
             System.err.println("Reading error: " + e.getMessage());
@@ -64,3 +105,4 @@ public class Main {
         }
     }
 }
+
