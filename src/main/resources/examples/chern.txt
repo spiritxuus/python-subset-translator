@@ -200,3 +200,14 @@ STATE: 36 | STACK: [<сравнение>, not, not, if, P] | STATE STACK: [36, 4
 STATE: 40 | STACK: [<лог_и>, not, not, if, P] | STATE STACK: [40, 40, 24, 1, 0] | INPUT: COLON : : [1:17]
 Синтаксическая ошибка (строка 1, столбец 17): Состояние 40: ожидалось not, (, id или lit, найдено : (':').
 
+else if (nextIndent == stackIndent && nextLineToken != null далее... ? elif else);
+                }
+
+nested test:
+if a > b:
+    if c > d:
+        x = y + z
+    elif not (e == f):
+        x = m * n
+else:
+    x = 10

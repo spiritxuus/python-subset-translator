@@ -68,9 +68,9 @@ public class Main {
 
             System.out.println("\nВыберите вариант синтаксического анализа:");
             System.out.println("1 - Нисходящий анализатор (LL)");
-            System.out.println("2 - Восходящий анализатор (LR)");
+            System.out.println("2 - Восходящий анализатор (LR) + транслятор");
             System.out.println("3 - Оба варианта");
-            System.out.println("4 - Тест анализатора");
+            System.out.println("4 - Тест транслятора");
             System.out.print("Ваш выбор: ");
 
             String choice = scanner.nextLine().trim();
@@ -80,8 +80,16 @@ public class Main {
                     System.out.println("Синтаксических ошибок не найдено (нисходящий анализатор).");
                     break;
                 case "2":
-                    new AscendingParser(tokens).parse();
+                    AscendingParser parser = new AscendingParser(tokens);
+                    parser.parse();
                     System.out.println("Синтаксических ошибок не найдено (восходящий анализатор).");
+
+                    System.out.println("\n========== РЕЗУЛЬТАТЫ ТРАНСЛЯЦИИ ==========");
+                    List<TranslationResult> results = parser.getTranslationResults();
+                    for (int i = 0; i < results.size(); i++) {
+                        System.out.println("\nВыражение №" + (i + 1));
+                        System.out.println(results.get(i));
+                    }
                     break;
                 case "3":
                     new DescendingParser(tokens).parse();

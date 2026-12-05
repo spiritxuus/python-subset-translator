@@ -398,21 +398,34 @@ public class AscendingParser {
         switch (topSymbol()) {
             case "<опер>":
                 Token next = currentInput();
+
                 if (next == null) {
                     reduce(1, "<спис_опер>");
                     break;
                 }
 
-                if (next.getType() != TokenType.P){
+                if (next.getType() != TokenType.P) {
                     throw error("P или конец файла");
                 }
 
-                if (isIndentGreaterOrEqual()) {
-                    shift(TokenType.P);
-                }
-                else {
+                int nextIndent = currentIndent();
+                int stackIndent = indentStack.peek();
+
+                Token nextLineToken = peekInput(1);
+                if (nextIndent < stackIndent) {
                     popIndentLevel();
                     reduce(1, "<спис_опер>");
+                }
+
+                // ELIF и ELSE относятся к внешней конструкции if,
+                // а не являются началом обычного оператора.
+                else if (nextIndent == stackIndent && nextLineToken != null &&
+                        (nextLineToken.getType() == TokenType.ELIF || nextLineToken.getType() == TokenType.ELSE)) {
+                    reduce(1, "<спис_опер>");
+                }
+
+                else {
+                    shift(TokenType.P);
                 }
 
                 break;
@@ -830,7 +843,7 @@ public class AscendingParser {
                     verifyTranslationPosition(pendingLogicalTranslation, "логического выражения");
                     pendingLogicalTranslation = null;
                 }
-                
+
                 shift(TokenType.COLON, TokenType.OR);
                 break;
             case ":":
