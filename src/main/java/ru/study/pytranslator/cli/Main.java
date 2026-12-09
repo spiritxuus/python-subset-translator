@@ -114,9 +114,18 @@ public class Main {
 
                     System.out.println("Класс сгенерирован");
                     System.out.println("Файл: " + classFile.toAbsolutePath());
+
+                    String binDir = Path.of(System.getProperty("java.home"), "bin").toString();
+                    String javapExe = Path.of(binDir, "javap").toString();
+                    String javaExe = Path.of(binDir, "java").toString();
+
+                    System.out.println("\nБайт код:");
+                    runCommand(javapExe, "-c", "-classpath", outputDirectory.toString(), "ru.study.pytranslator.generated.GeneratedProgram");
+                    System.out.println("\nРезультат программы:");
+                    runCommand(javaExe, "-cp", outputDirectory.toString(), "ru.study.pytranslator.generated.GeneratedProgram");
+                    break;
                     //просмотр javap -c -classpath target/generated-classes ru.study.pytranslator.generated.GeneratedProgram
                     //запуск java -cp target/generated-classes ru.study.pytranslator.generated.GeneratedProgram
-                    break;
                 default:
                     System.out.println("Неверный ввод.");
                     break;
@@ -125,6 +134,17 @@ public class Main {
             System.err.println("Reading error: " + e.getMessage());
         } catch (LexerException | ParseException | TranslationException e) {
             System.err.println(e.getMessage());
+        }
+    }
+
+    private static void runCommand(String... command) {
+        try {
+            ProcessBuilder pb = new ProcessBuilder(command);
+            pb.inheritIO();
+            Process process = pb.start();
+            process.waitFor();
+        } catch (Exception e) {
+            System.err.println("Ошибка при выполнении команды: " + e.getMessage());
         }
     }
 }
