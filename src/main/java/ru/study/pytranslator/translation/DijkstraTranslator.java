@@ -136,7 +136,6 @@ public class DijkstraTranslator {
         }
 
         String resultOperand = operandStack.pop();
-
         return new TranslationResult(reversePolishNotation, operationMatrix, resultOperand, currentIndex);
     }
 
