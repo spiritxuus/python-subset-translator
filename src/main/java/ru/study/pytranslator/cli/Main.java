@@ -9,6 +9,7 @@ import ru.study.pytranslator.parser.descending.DescendingParser;
 import ru.study.pytranslator.translation.DijkstraTranslator;
 import ru.study.pytranslator.translation.TranslationException;
 import ru.study.pytranslator.translation.TranslationResult;
+import ru.study.pytranslator.codegen.BytecodeCompiler;
 
 import java.io.*;
 import java.nio.file.Path;
@@ -21,6 +22,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Scanner;
 import java.util.stream.Stream;
+
 
 public class Main {
     public static void main(String[] args) {
@@ -71,6 +73,7 @@ public class Main {
             System.out.println("2 - Восходящий анализатор (LR) + транслятор");
             System.out.println("3 - Оба варианта");
             System.out.println("4 - Тест транслятора");
+            System.out.println("5 - Тест генерации Java Bytecode");
             System.out.print("Ваш выбор: ");
 
             String choice = scanner.nextLine().trim();
@@ -101,6 +104,18 @@ public class Main {
                     DijkstraTranslator translator = new DijkstraTranslator(tokens, 0);
                     TranslationResult result = translator.translate();
                     System.out.println(result.toString());
+                    break;
+                case "5":
+                    BytecodeCompiler compiler = new BytecodeCompiler();
+                    byte[] bytecode = compiler.generateTestClass();
+
+                    Path outputDirectory = Path.of("target", "generated-classes");
+                    Path classFile = compiler.writeClassFile(bytecode, outputDirectory);
+
+                    System.out.println("Класс сгенерирован");
+                    System.out.println("Файл: " + classFile.toAbsolutePath());
+                    //просмотр javap -c -classpath target/generated-classes ru.study.pytranslator.generated.GeneratedProgram
+                    //запуск java -cp target/generated-classes ru.study.pytranslator.generated.GeneratedProgram
                     break;
                 default:
                     System.out.println("Неверный ввод.");
