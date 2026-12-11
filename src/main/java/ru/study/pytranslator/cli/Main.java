@@ -9,7 +9,7 @@ import ru.study.pytranslator.parser.descending.DescendingParser;
 import ru.study.pytranslator.translation.DijkstraTranslator;
 import ru.study.pytranslator.translation.TranslationException;
 import ru.study.pytranslator.translation.TranslationResult;
-import ru.study.pytranslator.codegen.BytecodeCompiler;
+import ru.study.pytranslator.codegen.JasminGenerator;
 
 import java.io.*;
 import java.nio.file.Path;
@@ -106,31 +106,15 @@ public class Main {
                     System.out.println(result.toString());
                     break;
                 case "5":
-                    /*
-                    BytecodeCompiler compiler = new BytecodeCompiler();
-                    byte[] bytecode = compiler.generateTestClass();
+                    JasminGenerator generator = new JasminGenerator("GeneratedProgram");
 
-                    Path outputDirectory = Path.of("target", "generated-classes");
-                    Path classFile = compiler.writeClassFile(bytecode, outputDirectory);
+                    Path outputDirectory = Path.of("target", "generated-jasmin");
+                    Path outputFile = generator.writeToFile(outputDirectory, 0, 1);
 
-                    System.out.println("Класс сгенерирован");
-                    System.out.println("Файл: " + classFile.toAbsolutePath());
-
-                    String binDir = Path.of(System.getProperty("java.home"), "bin").toString();
-                    String javapExe = Path.of(binDir, "javap").toString();
-                    String javaExe = Path.of(binDir, "java").toString();
-
-                    System.out.println("\nБайт код:");
-                    runCommand(javapExe, "-c", "-classpath", outputDirectory.toString(), "ru.study.pytranslator.generated.GeneratedProgram");
-                    System.out.println("\nРезультат программы:");
-                    runCommand(javaExe, "-cp", outputDirectory.toString(), "ru.study.pytranslator.generated.GeneratedProgram");
-                    break;
-                    //просмотр javap -c -classpath target/generated-classes ru.study.pytranslator.generated.GeneratedProgram
-                    //запуск java -cp target/generated-classes ru.study.pytranslator.generated.GeneratedProgram
-                default:
-                    System.out.println("Неверный ввод.");
-
-                     */
+                    System.out.println("Jasmin-код успешно создан.");
+                    System.out.println("Файл: " + outputFile.toAbsolutePath());
+                    System.out.println("\nСодержимое файла:");
+                    System.out.println(Files.readString(outputFile));
                     break;
             }
         } catch (IOException e) {
