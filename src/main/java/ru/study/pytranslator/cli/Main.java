@@ -87,7 +87,7 @@ public class Main {
                     parser.parse();
                     System.out.println("Синтаксических ошибок не найдено (восходящий анализатор).");
 
-                    System.out.println("\n========== РЕЗУЛЬТАТЫ ТРАНСЛЯЦИИ ==========");
+                    System.out.println("\n_____________РЕЗУЛЬТАТЫ ТРАНСЛЯЦИИ_____________");
                     List<TranslationResult> results = parser.getTranslationResults();
                     for (int i = 0; i < results.size(); i++) {
                         System.out.println("\nВыражение №" + (i + 1));
@@ -106,6 +106,7 @@ public class Main {
                     System.out.println(result.toString());
                     break;
                 case "5":
+                    /*
                     BytecodeCompiler compiler = new BytecodeCompiler();
                     byte[] bytecode = compiler.generateTestClass();
 
@@ -128,6 +129,8 @@ public class Main {
                     //запуск java -cp target/generated-classes ru.study.pytranslator.generated.GeneratedProgram
                 default:
                     System.out.println("Неверный ввод.");
+
+                     */
                     break;
             }
         } catch (IOException e) {
