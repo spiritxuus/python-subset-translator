@@ -1,5 +1,7 @@
 package ru.study.pytranslator.cli;
 
+import ru.study.pytranslator.codegen.CodeGenerator;
+import ru.study.pytranslator.codegen.VariableTable;
 import ru.study.pytranslator.lexer.Lexer;
 import ru.study.pytranslator.lexer.LexerException;
 import ru.study.pytranslator.lexer.Token;
@@ -13,12 +15,10 @@ import ru.study.pytranslator.codegen.JasminGenerator;
 
 import java.io.*;
 import java.nio.file.Path;
-import java.util.List;
-import java.util.Scanner;
+import java.util.*;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Scanner;
 import java.util.stream.Stream;
@@ -74,6 +74,7 @@ public class Main {
             System.out.println("3 - Оба варианта");
             System.out.println("4 - Тест транслятора");
             System.out.println("5 - Тест генерации Java Bytecode");
+            System.out.println("6 - Тест таблицы переменных");
             System.out.print("Ваш выбор: ");
 
             String choice = scanner.nextLine().trim();
@@ -106,15 +107,29 @@ public class Main {
                     System.out.println(result.toString());
                     break;
                 case "5":
-                    JasminGenerator generator = new JasminGenerator("GeneratedProgram");
+                    CodeGenerator codeGenerator = new CodeGenerator("GeneratedProgram", tokens);
+                    codeGenerator.generateCode();
 
                     Path outputDirectory = Path.of("target", "generated-jasmin");
-                    Path outputFile = generator.writeToFile(outputDirectory, 0, 1);
+                    Path outputFile = codeGenerator.writeToFile(outputDirectory);
 
                     System.out.println("Jasmin-код успешно создан.");
                     System.out.println("Файл: " + outputFile.toAbsolutePath());
                     System.out.println("\nСодержимое файла:");
                     System.out.println(Files.readString(outputFile));
+                    break;
+                case "6":
+                    VariableTable variableTable = new VariableTable(tokens);
+
+                    System.out.println("\nТаблица переменных:");
+                    for (Map.Entry<String, Integer> entry : variableTable.getVariables().entrySet()) {
+                        System.out.println(entry.getKey() + " -> " + entry.getValue());
+                    }
+
+                    System.out.println("Количество локальных слотов: " + variableTable.getMaxLocals());
+                    int temporarySlot = variableTable.getOrCreateSlot("t1");
+                    System.out.println("Временная переменная t1 -> " + temporarySlot);
+                    System.out.println("Новое количество локальных слотов: " + variableTable.getMaxLocals());
                     break;
             }
         } catch (IOException e) {
