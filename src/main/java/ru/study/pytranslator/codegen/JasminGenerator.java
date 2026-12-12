@@ -18,13 +18,16 @@ public class JasminGenerator {
     }
 
     public void emitInstruction(String instruction){
-        if (!instruction.matches("[A-Za-z_$][A-Za-z0-9_$]*")) {
-            throw new IllegalArgumentException("Некорректное имя инструкции.");
-        }
-
         if (instruction.isBlank()) {
             throw new IllegalArgumentException("Инструкция не может быть пустой.");
         }
+
+        //TODO fix
+        /*
+        if (!instruction.matches("[A-Za-z_$][A-Za-z0-9_$]*(\\\\s+\\\\S.*)?")) {
+            throw new IllegalArgumentException("Некорректное имя инструкции.");
+        }
+         */
 
         if (instruction.contains("\n") || instruction.contains("\r")) {
             throw new IllegalArgumentException("Можно добавлять только одну инструкцию за вызов.");

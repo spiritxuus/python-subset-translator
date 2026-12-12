@@ -5,6 +5,7 @@ import ru.study.pytranslator.codegen.VariableTable;
 import ru.study.pytranslator.lexer.Lexer;
 import ru.study.pytranslator.lexer.LexerException;
 import ru.study.pytranslator.lexer.Token;
+import ru.study.pytranslator.lexer.TokenType;
 import ru.study.pytranslator.parser.ParseException;
 import ru.study.pytranslator.parser.ascending.AscendingParser;
 import ru.study.pytranslator.parser.descending.DescendingParser;
@@ -75,6 +76,7 @@ public class Main {
             System.out.println("4 - Тест транслятора");
             System.out.println("5 - Тест генерации Java Bytecode");
             System.out.println("6 - Тест таблицы переменных");
+            System.out.println("7 - Тест генерации логических условий");
             System.out.print("Ваш выбор: ");
 
             String choice = scanner.nextLine().trim();
@@ -107,29 +109,13 @@ public class Main {
                     System.out.println(result.toString());
                     break;
                 case "5":
-                    CodeGenerator codeGenerator = new CodeGenerator("GeneratedProgram", tokens);
-                    codeGenerator.generateCode();
-
-                    Path outputDirectory = Path.of("target", "generated-jasmin");
-                    Path outputFile = codeGenerator.writeToFile(outputDirectory);
-
-                    System.out.println("Jasmin-код успешно создан.");
-                    System.out.println("Файл: " + outputFile.toAbsolutePath());
-                    System.out.println("\nСодержимое файла:");
-                    System.out.println(Files.readString(outputFile));
+                    codeGenerationTest("GeneratedProgram", tokens);
                     break;
                 case "6":
-                    VariableTable variableTable = new VariableTable(tokens);
-
-                    System.out.println("\nТаблица переменных:");
-                    for (Map.Entry<String, Integer> entry : variableTable.getVariables().entrySet()) {
-                        System.out.println(entry.getKey() + " -> " + entry.getValue());
-                    }
-
-                    System.out.println("Количество локальных слотов: " + variableTable.getMaxLocals());
-                    int temporarySlot = variableTable.getOrCreateSlot("t1");
-                    System.out.println("Временная переменная t1 -> " + temporarySlot);
-                    System.out.println("Новое количество локальных слотов: " + variableTable.getMaxLocals());
+                    variableTableTest(tokens);
+                    break;
+                case "7":
+                    runConditionGenerationTest(tokens);
                     break;
             }
         } catch (IOException e) {
@@ -148,6 +134,85 @@ public class Main {
         } catch (Exception e) {
             System.err.println("Ошибка при выполнении команды: " + e.getMessage());
         }
+    }
+
+    private static void codeGenerationTest(String className, List<Token> tokens) throws IOException {
+        CodeGenerator codeGenerator = new CodeGenerator(className, tokens);
+        codeGenerator.generateCode();
+
+        Path outputDirectory = Path.of("target", "generated-jasmin");
+        Path outputFile = codeGenerator.writeToFile(outputDirectory);
+
+        System.out.println("Jasmin-код успешно создан.");
+        System.out.println("Файл: " + outputFile.toAbsolutePath());
+        System.out.println("\nСодержимое файла:");
+        System.out.println(Files.readString(outputFile));
+    }
+
+    private static void variableTableTest(List<Token> tokens) {
+        VariableTable variableTable = new VariableTable(tokens);
+
+        System.out.println("\nТаблица переменных:");
+        for (Map.Entry<String, Integer> entry : variableTable.getVariables().entrySet()) {
+            System.out.println(entry.getKey() + " -> " + entry.getValue());
+        }
+
+        System.out.println("Количество локальных слотов: " + variableTable.getMaxLocals());
+        int temporarySlot = variableTable.getOrCreateSlot("t1");
+        System.out.println("Временная переменная t1 -> " + temporarySlot);
+        System.out.println("Новое количество локальных слотов: " + variableTable.getMaxLocals());
+    }
+
+    private static void runConditionGenerationTest(List<Token> tokens) throws IOException, TranslationException {
+        CodeGenerator codeGenerator = new CodeGenerator("GeneratedConditionTest", tokens);
+
+        int conditionNumber = 0;
+
+        for (int i = 0; i < tokens.size(); i++) {
+            TokenType type = tokens.get(i).getType();
+
+            if (type != TokenType.IF && type != TokenType.ELIF) {
+                continue;
+            }
+
+            DijkstraTranslator translator = new DijkstraTranslator(tokens, i + 1);
+            TranslationResult result = translator.translate();
+
+            int colonIndex = result.getNextTokenIndex();
+            if (colonIndex >= tokens.size() || tokens.get(colonIndex).getType() != TokenType.COLON) {
+                throw new IllegalStateException("После логического выражения ожидалось двоеточие.");
+            }
+
+            conditionNumber++;
+
+            String falseLabel = "TEST_FALSE_" + conditionNumber;
+            String endLabel = "TEST_END_" + conditionNumber;
+
+            System.out.println("\n========== УСЛОВИЕ №" + conditionNumber + " ==========");
+            System.out.println(result);
+
+            codeGenerator.generateCondition(result, falseLabel);
+            codeGenerator.emitInstruction("goto " + endLabel);
+            codeGenerator.emitLabel(falseLabel);
+            codeGenerator.emitInstruction("nop");
+            codeGenerator.emitLabel(endLabel);
+            i = colonIndex;
+        }
+
+        if (conditionNumber == 0) {
+            System.out.println("В выбранном файле не найдено условий IF или ELIF.");
+            return;
+        }
+
+        Path outputDirectory = Path.of("target", "generated-jasmin");
+        Path outputFile = codeGenerator.writeToFile(outputDirectory);
+
+        System.out.println("\nКоличество обработанных условий: " + conditionNumber);
+        System.out.println("Jasmin-код успешно создан.");
+        System.out.println("Файл: " + outputFile.toAbsolutePath());
+
+        System.out.println("\n_____________СГЕНЕРИРОВАННЫЙ КОД_____________");
+        System.out.println(Files.readString(outputFile));
     }
 }
 

@@ -6,7 +6,9 @@ import ru.study.pytranslator.translation.TranslationResult;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class CodeGenerator {
     private static final int MAX_STACK = 2;
@@ -28,7 +30,14 @@ public class CodeGenerator {
             throw new IllegalArgumentException("Результат трансляции не может быть null.");
         }
 
-        generateOperations(result);
+        for (OperationRow row : result.getOperationMatrix()) {
+            if (row == null || !isArithmeticOperation(row.getOperator())) {
+                throw new IllegalArgumentException("В арифметическом присваивании обнаружена недопустимая операция.");
+            }
+
+            generateArithmeticOperation(row);
+        }
+
         loadOperand(result.getResultOperand());
         int targetSlot = variableTable.getOrCreateSlot(target);
         jasminGenerator.emitInstruction("istore " + targetSlot);
@@ -43,11 +52,95 @@ public class CodeGenerator {
             throw new IllegalArgumentException("Не указана метка перехода.");
         }
 
-        generateOperations(result);
-        loadOperand(result.getResultOperand());
-        jasminGenerator.emitInstruction("ifeq " + falseLabel);
+        Map<String, OperationRow> operations = new HashMap<>();
+
+        for (OperationRow row : result.getOperationMatrix()) {
+            if (row == null) {
+                throw new IllegalArgumentException("Матрица операций содержит пустую строку.");
+            }
+
+            operations.put(row.getResult(), row);
+        }
+
+        String trueLabel = createLabel("CONDITION_TRUE");
+        generateBooleanBranch(result.getResultOperand(), trueLabel, falseLabel, operations);
+        jasminGenerator.emitLabel(trueLabel);
     }
 
+    private void generateBooleanBranch(String operand, String trueLabel, String falseLabel, Map<String, OperationRow> operations) {
+        OperationRow row = operations.get(operand);
+        if (row == null) {
+            loadOperand(operand);
+            jasminGenerator.emitInstruction("ifne " + trueLabel);
+            jasminGenerator.emitInstruction("goto " + falseLabel);
+            return;
+        }
+
+        String operator = row.getOperator();
+        switch (operator) {
+            case "not":
+                //reverse false and true branch
+                generateBooleanBranch(row.getFirstOperand(), falseLabel, trueLabel, operations);
+                break;
+            case "and":
+                //if left true
+                String andRightLabel = createLabel("AND_RIGHT");
+                generateBooleanBranch(row.getFirstOperand(), andRightLabel, falseLabel, operations);
+                jasminGenerator.emitLabel(andRightLabel);
+                //check right
+                generateBooleanBranch(row.getSecondOperand(), trueLabel, falseLabel, operations);
+                break;
+            case "or":
+                //if left true = all true
+                String orRightLabel = createLabel("OR_RIGHT");
+                generateBooleanBranch(row.getFirstOperand(), trueLabel, orRightLabel, operations);
+                jasminGenerator.emitLabel(orRightLabel);
+                //if left false only
+                generateBooleanBranch(row.getSecondOperand(), trueLabel, falseLabel, operations);
+                break;
+            case "<":
+            case ">":
+            case "<=":
+            case ">=":
+            case "==":
+            case "!=":
+                generateArithmeticValue(row.getFirstOperand(), operations);
+                generateArithmeticValue(row.getSecondOperand(), operations);
+
+                loadOperand(row.getFirstOperand());
+                loadOperand(row.getSecondOperand());
+
+                String instruction = getComparisonInstruction(operator);
+                jasminGenerator.emitInstruction(instruction + " " + trueLabel);
+                jasminGenerator.emitInstruction("goto " + falseLabel);
+                break;
+            default:
+                throw new IllegalArgumentException("Неизвестная логическая операция: " + operator);
+        }
+    }
+
+    private void generateArithmeticValue(String operand, Map<String, OperationRow> operations) {
+        OperationRow row = operations.get(operand);
+        if (row == null) {
+            return;
+        }
+
+        if (!isArithmeticOperation(row.getOperator())) {
+            throw new IllegalArgumentException("Ожидалась арифметическая операция, получена: " + row.getOperator());
+        }
+
+        generateArithmeticValue(row.getFirstOperand(), operations);
+        generateArithmeticValue(row.getSecondOperand(), operations);
+
+        loadOperand(row.getFirstOperand());
+        loadOperand(row.getSecondOperand());
+        jasminGenerator.emitInstruction(getArithmeticInstruction(row.getOperator()));
+
+        int resultSlot = variableTable.getOrCreateSlot(row.getResult());
+        jasminGenerator.emitInstruction("istore " + resultSlot);
+    }
+
+    /*
     private void generateOperations(TranslationResult result) {
         for (OperationRow row : result.getOperationMatrix()) {
             generateOperation(row);
@@ -94,7 +187,7 @@ public class CodeGenerator {
 
         String instruction = getComparisonInstruction(row.getOperator());
 
-        //Переход на метку, если сравнение истинно.
+        //переход на метку, если сравнение истинно
         jasminGenerator.emitInstruction(instruction + " " + trueLabel);
 
         //сравнение ложно
@@ -111,6 +204,7 @@ public class CodeGenerator {
         int resultSlot = variableTable.getOrCreateSlot(row.getResult());
         jasminGenerator.emitInstruction("istore " + resultSlot);
     }
+     */
 
     private void generateArithmeticOperation(OperationRow row) {
         if (row == null) {
@@ -119,11 +213,17 @@ public class CodeGenerator {
 
         loadOperand(row.getFirstOperand());
         loadOperand(row.getSecondOperand());
-        String instruction = getArithmeticInstruction(row.getOperator());
-        jasminGenerator.emitInstruction(instruction);
+        jasminGenerator.emitInstruction(getArithmeticInstruction(row.getOperator()));
 
         int resultSlot = variableTable.getOrCreateSlot(row.getResult());
         jasminGenerator.emitInstruction("istore " + resultSlot);
+    }
+
+    private boolean isArithmeticOperation(String operation) {
+        return operation.equals("+")
+                || operation.equals("-")
+                || operation.equals("*")
+                || operation.equals("/");
     }
 
     private String getArithmeticInstruction(String operation) {
@@ -160,6 +260,10 @@ public class CodeGenerator {
         }
     }
 
+    private String createLabel(String prefix) {
+        return prefix + "_" + nextLabelNumber++;
+    }
+
     private void loadOperand(String operand) {
         if (operand == null || operand.isBlank()) {
             throw new IllegalArgumentException("Операнд не может быть пустым.");
@@ -186,6 +290,14 @@ public class CodeGenerator {
         } else {
             jasminGenerator.emitInstruction("ldc " + value);
         }
+    }
+
+    public void emitInstruction(String instruction) {
+        jasminGenerator.emitInstruction(instruction);
+    }
+
+    public void emitLabel(String label) {
+        jasminGenerator.emitLabel(label);
     }
 
     public String generateCode() {
