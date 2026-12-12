@@ -6,6 +6,7 @@ import ru.study.pytranslator.translation.TranslationResult;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,10 +16,68 @@ public class CodeGenerator {
     private final JasminGenerator jasminGenerator;
     private final VariableTable variableTable;
     private int nextLabelNumber = 1;
+    private int nextAssignmentTemporaryNumber = 1;
+
+    public static class IfContext {
+        private String falseLabel;
+        private final String endLabel;
+        private boolean hasElse;
+
+        public IfContext(String falseLabel, String endLabel) {
+            this.falseLabel = falseLabel;
+            this.endLabel = endLabel;
+            this.hasElse = false;
+        }
+    }
 
     public CodeGenerator(String className, List<Token> tokens) {
         this.jasminGenerator = new JasminGenerator(className);
         this.variableTable = new VariableTable(tokens);
+    }
+
+    public void generateAssignments(List<String> targets, List<TranslationResult> results) {
+        if (targets == null || results == null || targets.isEmpty()) {
+            throw new IllegalArgumentException("Некорректный список присваиваний.");
+        }
+
+        if (targets.size() != results.size()) {
+            throw new IllegalArgumentException(
+                    "Количество переменных не совпадает с количеством выражений."
+            );
+        }
+
+        if (targets.size() == 1) {
+            generateAssignment(targets.get(0), results.get(0));
+            return;
+        }
+
+        List<Integer> temporarySlots = new ArrayList<>();
+
+        for (TranslationResult result : results) {
+            if (result == null) {
+                throw new IllegalArgumentException("Результат выражения не может быть null.");
+            }
+
+            for (OperationRow row : result.getOperationMatrix()) {
+                if (row == null || !isArithmeticOperation(row.getOperator())) {
+                    throw new IllegalArgumentException("В присваивании обнаружена недопустимая операция.");
+                }
+
+                generateArithmeticOperation(row);
+            }
+
+            loadOperand(result.getResultOperand());
+            int temporarySlot = createAssignmentTemporarySlot();
+            jasminGenerator.emitInstruction("istore " + temporarySlot);
+            temporarySlots.add(temporarySlot);
+        }
+
+        for (int i = 0; i < targets.size(); i++) {
+            int targetSlot = variableTable.getOrCreateSlot(targets.get(i));
+
+            jasminGenerator.emitInstruction("iload " + temporarySlots.get(i));
+            jasminGenerator.emitInstruction("istore " + targetSlot);
+        }
     }
 
     public void generateAssignment(String target, TranslationResult result) {
@@ -65,6 +124,52 @@ public class CodeGenerator {
         String trueLabel = createLabel("CONDITION_TRUE");
         generateBooleanBranch(result.getResultOperand(), trueLabel, falseLabel, operations);
         jasminGenerator.emitLabel(trueLabel);
+    }
+
+    public IfContext beginIf(TranslationResult result) {
+        String falseLabel = createLabel("IF_FALSE");
+        String endLabel = createLabel("IF_END");
+
+        generateCondition(result, falseLabel);
+        return new IfContext(falseLabel, endLabel);
+    }
+
+    public void beginElif(IfContext context, TranslationResult result) {
+        if (context == null || context.hasElse) {
+            throw new IllegalStateException("Некорректное состояние конструкции elif.");
+        }
+
+        jasminGenerator.emitInstruction("goto " + context.endLabel);
+        //next condition
+        jasminGenerator.emitLabel(context.falseLabel);
+        context.falseLabel = createLabel("IF_FALSE");
+        generateCondition(result, context.falseLabel);
+    }
+
+    public void beginElse(IfContext context) {
+        if (context == null || context.hasElse) {
+            throw new IllegalStateException("Некорректное состояние конструкции else.");
+        }
+
+        //if prev branch = true, skip else
+        jasminGenerator.emitInstruction("goto " + context.endLabel);
+        //if prev branch = false
+        jasminGenerator.emitLabel(context.falseLabel);
+
+        context.hasElse = true;
+    }
+
+    public void endIf(IfContext context) {
+        if (context == null) {
+            throw new IllegalStateException("Не найдена конструкция if для завершения.");
+        }
+
+        //if else net, end of constr
+        if (!context.hasElse) {
+            jasminGenerator.emitLabel(context.falseLabel);
+        }
+
+        jasminGenerator.emitLabel(context.endLabel);
     }
 
     private void generateBooleanBranch(String operand, String trueLabel, String falseLabel, Map<String, OperationRow> operations) {
@@ -290,6 +395,16 @@ public class CodeGenerator {
         } else {
             jasminGenerator.emitInstruction("ldc " + value);
         }
+    }
+
+    private int createAssignmentTemporarySlot() {
+        String temporaryName;
+
+        do {
+            temporaryName = "$assignmentTemp" + nextAssignmentTemporaryNumber++;
+        } while (variableTable.contains(temporaryName));
+
+        return variableTable.getOrCreateSlot(temporaryName);
     }
 
     public void emitInstruction(String instruction) {
