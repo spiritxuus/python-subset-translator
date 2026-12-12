@@ -74,7 +74,7 @@ public class Main {
             System.out.println("2 - Восходящий анализатор (LR) + транслятор");
             System.out.println("3 - Оба варианта");
             System.out.println("4 - Тест транслятора");
-            System.out.println("5 - Тест генерации Java Bytecode");
+            System.out.println("5 - Полная генерация Jasmin-кода через LR-анализатор");
             System.out.println("6 - Тест таблицы переменных");
             System.out.println("7 - Тест генерации логических условий");
             System.out.print("Ваш выбор: ");
@@ -109,7 +109,17 @@ public class Main {
                     System.out.println(result.toString());
                     break;
                 case "5":
-                    codeGenerationTest("GeneratedProgram", tokens);
+                    AscendingParser codeParser = new AscendingParser(tokens);
+                    codeParser.parse();
+
+                    Path outputDirectory = Path.of("target", "generated-jasmin");
+                    Path outputFile = codeParser.writeGeneratedCode(outputDirectory);
+
+                    System.out.println("\nJasmin-код успешно создан.");
+                    System.out.println("Файл: " + outputFile.toAbsolutePath());
+
+                    System.out.println("\n_____________СГЕНЕРИРОВАННЫЙ КОД_____________");
+                    System.out.println(Files.readString(outputFile));
                     break;
                 case "6":
                     variableTableTest(tokens);

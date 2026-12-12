@@ -1,11 +1,15 @@
 package ru.study.pytranslator.parser.ascending;
 
+import ru.study.pytranslator.codegen.CodeGenerator;
 import ru.study.pytranslator.lexer.Token;
 import ru.study.pytranslator.lexer.TokenType;
 import ru.study.pytranslator.parser.ParseException;
 import ru.study.pytranslator.translation.DijkstraTranslator;
 import ru.study.pytranslator.translation.TranslationException;
 import ru.study.pytranslator.translation.TranslationResult;
+
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.*;
 
 public class AscendingParser {
@@ -17,12 +21,19 @@ public class AscendingParser {
     private final Deque<Integer> indentStack = new ArrayDeque<>();
     private boolean isAccepted;
     private final List<TranslationResult> translationResults = new ArrayList<>();
-    //результат арифм. выр
+    //arithmetic result
     private TranslationResult pendingAssignmentTranslation;
-    //результат лог.выр
+    //logical result
     private TranslationResult pendingLogicalTranslation;
     //debug
     private boolean debug = true;
+    private CodeGenerator codeGenerator;
+    private final Deque<CodeGenerator.IfContext> ifContexts = new ArrayDeque<>();
+    private boolean pendingConditionIsElif;
+    //left variabl from assignment (=)
+    private List<String> pendingAssignmentTargets = new ArrayList<>();
+    //right variabl from assignment (=)
+    private final List<TranslationResult> pendingAssignmentResults = new ArrayList<>();
 
     public AscendingParser(List<Token> tokens) {
         this.tokens = prepareTokens(tokens);
@@ -32,20 +43,25 @@ public class AscendingParser {
 
     public void parse() throws ParseException {
         translationResults.clear();
+        codeGenerator = new CodeGenerator("GeneratedProgram", tokens);
         pendingAssignmentTranslation = null;
         pendingLogicalTranslation = null;
         nextToken = 0;
         state = 0;
         isAccepted = false;
+        pendingConditionIsElif = false;
 
         lexemeStack.clear();
         stateStack.clear();
         indentStack.clear();
+        pendingAssignmentTargets.clear();
+        pendingAssignmentResults.clear();
+        ifContexts.clear();
 
         stateStack.push(0);
         indentStack.push(0);
 
-        //TODO: под вопросом
+        //TODO: ?
         long maxSteps = Math.max(200, tokens.size() * 100L + 100);
         long steps = 0;
 
@@ -58,6 +74,75 @@ public class AscendingParser {
 
             executeState();
         }
+    }
+
+    private List<String> collectAssignmentTargets() throws ParseException {
+        int index = nextToken - 2;
+        List<String> reversedTargets = new ArrayList<>();
+        boolean expectIdentifier = true;
+
+        while (index >= 0) {
+            Token token = tokens.get(index);
+            if (token.getType() == TokenType.P) {
+                break;
+            }
+
+            if (expectIdentifier) {
+                if (token.getType() != TokenType.IDENTIFIER) {
+                    break;
+                }
+                reversedTargets.add(token.getValue());
+                expectIdentifier = false;
+            } else {
+                if (token.getType() != TokenType.COMMA) {
+                    break;
+                }
+                expectIdentifier = true;
+            }
+            index--;
+        }
+
+        if (reversedTargets.isEmpty() || expectIdentifier) {
+            throw error("список переменных слева от присваивания");
+        }
+
+        Collections.reverse(reversedTargets);
+        return reversedTargets;
+    }
+
+    private void completePendingAssignmentExpression() throws ParseException {
+        if (pendingAssignmentTranslation == null) {
+            throw error("результат арифметического выражения");
+        }
+
+        if (pendingAssignmentTargets.isEmpty()) {
+            throw error("переменные слева от присваивания");
+        }
+
+        pendingAssignmentResults.add(pendingAssignmentTranslation);
+        pendingAssignmentTranslation = null;
+
+        if (pendingAssignmentResults.size() > pendingAssignmentTargets.size()) {
+            throw error("соответствие количества выражений количеству переменных");
+        }
+
+        if (pendingAssignmentResults.size() == pendingAssignmentTargets.size()) {
+            codeGenerator.generateAssignments(new ArrayList<>(pendingAssignmentTargets),
+                    new ArrayList<>(pendingAssignmentResults)
+            );
+
+            pendingAssignmentTargets.clear();
+            pendingAssignmentResults.clear();
+        }
+    }
+
+    private void finishCurrentIf() throws ParseException {
+        if (ifContexts.isEmpty()) {
+            throw error("незавершённая конструкция if");
+        }
+
+        CodeGenerator.IfContext context = ifContexts.pop();
+        codeGenerator.endIf(context);
     }
 
     private TranslationResult translateCurrentExpression() throws ParseException {
@@ -532,6 +617,8 @@ public class AscendingParser {
     private void state10() throws ParseException {
         switch (topSymbol()) {
             case "=":
+                pendingAssignmentTargets = collectAssignmentTargets();
+                pendingAssignmentResults.clear();
                 pendingAssignmentTranslation = translateCurrentExpression();
                 shift(TokenType.IDENTIFIER, TokenType.LITERAL);
                 break;
@@ -591,7 +678,7 @@ public class AscendingParser {
     private void state13() throws ParseException {
         if ("<арифм_выр>".equals(topSymbol())) {
             verifyTranslationPosition(pendingAssignmentTranslation, "арифметического выражения");
-            pendingAssignmentTranslation = null;
+            completePendingAssignmentExpression();
             reduce(5, "<множ>");
             return;
         }
@@ -601,7 +688,7 @@ public class AscendingParser {
     private void state14() throws ParseException {
         if ("<арифм_выр>".equals(topSymbol())) {
             verifyTranslationPosition(pendingAssignmentTranslation, "арифметического выражения");
-            pendingAssignmentTranslation = null;
+            completePendingAssignmentExpression();
             reduce(3, "<множ>");
             return;
         }
@@ -726,6 +813,7 @@ public class AscendingParser {
         switch (topSymbol()) {
             case "if":
                 pendingLogicalTranslation = translateCurrentExpression();
+                pendingConditionIsElif = false;
                 shift(TokenType.LPAR, TokenType.NOT, TokenType.IDENTIFIER, TokenType.LITERAL);
                 break;
             case "<part>":
@@ -775,6 +863,7 @@ public class AscendingParser {
                         popIndentLevel();
                     }
 
+                    finishCurrentIf();
                     reduce(0, "<список_elif>");
                     break;
                 }
@@ -789,6 +878,7 @@ public class AscendingParser {
 
                 if (nextIndent < stackIndent) {
                     popIndentLevel();
+                    finishCurrentIf();
                     reduce(0, "<список_elif>");
                 }
 
@@ -802,6 +892,7 @@ public class AscendingParser {
                                 (nextLineToken.getType() == TokenType.IDENTIFIER ||
                                         nextLineToken.getType() == TokenType.IF)
                 ) {
+                    finishCurrentIf();
                     reduce(0, "<список_elif>");
                 }
 
@@ -839,9 +930,23 @@ public class AscendingParser {
         switch (topSymbol()) {
             case "<лог_выр>":
                 Token next = currentInput();
+
                 if (next != null && next.getType() == TokenType.COLON) {
                     verifyTranslationPosition(pendingLogicalTranslation, "логического выражения");
+
+                    if (pendingConditionIsElif) {
+                        if (ifContexts.isEmpty()) {
+                            throw error("предыдущая конструкция if для elif");
+                        }
+
+                        codeGenerator.beginElif(ifContexts.peek(), pendingLogicalTranslation);
+                    } else {
+                        CodeGenerator.IfContext context = codeGenerator.beginIf(pendingLogicalTranslation);
+                        ifContexts.push(context);
+                    }
+
                     pendingLogicalTranslation = null;
+                    pendingConditionIsElif = false;
                 }
 
                 shift(TokenType.COLON, TokenType.OR);
@@ -1273,6 +1378,7 @@ public class AscendingParser {
         switch (topSymbol()) {
             case "elif":
                 pendingLogicalTranslation = translateCurrentExpression();
+                pendingConditionIsElif = true;
                 shift(TokenType.LPAR, TokenType.NOT, TokenType.IDENTIFIER, TokenType.LITERAL);
                 break;
             case "<part>":
@@ -1322,6 +1428,7 @@ public class AscendingParser {
                         popIndentLevel();
                     }
 
+                    finishCurrentIf();
                     reduce(0, "<список_elif>");
                     break;
                 }
@@ -1336,6 +1443,7 @@ public class AscendingParser {
 
                 if (nextIndent < stackIndent) {
                     popIndentLevel();
+                    finishCurrentIf();
                     reduce(0, "<список_elif>");
                 }
 
@@ -1349,6 +1457,7 @@ public class AscendingParser {
                         (nextLineToken.getType() == TokenType.IDENTIFIER ||
                                 nextLineToken.getType() == TokenType.IF)
                 ) {
+                    finishCurrentIf();
                     reduce(0, "<список_elif>");
                 }
 
@@ -1385,6 +1494,11 @@ public class AscendingParser {
     private void state54() throws ParseException {
         switch (topSymbol()) {
             case "else":
+                if (ifContexts.isEmpty()) {
+                    throw error("конструкция if перед else");
+                }
+
+                codeGenerator.beginElse(ifContexts.peek());
                 shift(TokenType.COLON);
                 break;
             case ":":
@@ -1442,6 +1556,7 @@ public class AscendingParser {
                 popIndentLevel();
             }
 
+            finishCurrentIf();
             reduce(4, "<список_elif>");
             return;
         }
@@ -1514,5 +1629,21 @@ public class AscendingParser {
                 ": ожидалось " + expected +
                 ", обнаружен конец файла.", line, column
         );
+    }
+
+    public String getGeneratedCode() {
+        if (!isAccepted || codeGenerator == null) {
+            throw new IllegalStateException("Сначала необходимо успешно выполнить синтаксический анализ.");
+        }
+
+        return codeGenerator.generateCode();
+    }
+
+    public Path writeGeneratedCode(Path outputDirectory) throws IOException {
+        if (!isAccepted || codeGenerator == null) {
+            throw new IllegalStateException("Сначала необходимо успешно выполнить синтаксический анализ.");
+        }
+
+        return codeGenerator.writeToFile(outputDirectory);
     }
 }
