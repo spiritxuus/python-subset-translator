@@ -29,8 +29,9 @@ public class SemanticAnalyzer {
 
                 if (!assignedVariables.contains(variableName)) {
                     throw new ParseException(
-                            "Семантическая ошибка: переменная '" +
-                                    variableName + "' используется до присваивания.",
+                            "Семантическая ошибка",
+                            "Переменная '" + variableName +
+                                    "' используется до присваивания.",
                             token.getLine(),
                             token.getColumn()
                     );

@@ -135,30 +135,6 @@ public class Main {
         }
     }
 
-    private static void runCommand(String... command) {
-        try {
-            ProcessBuilder pb = new ProcessBuilder(command);
-            pb.inheritIO();
-            Process process = pb.start();
-            process.waitFor();
-        } catch (Exception e) {
-            System.err.println("Ошибка при выполнении команды: " + e.getMessage());
-        }
-    }
-
-    private static void codeGenerationTest(String className, List<Token> tokens) throws IOException {
-        CodeGenerator codeGenerator = new CodeGenerator(className, tokens);
-        codeGenerator.generateCode();
-
-        Path outputDirectory = Path.of("target", "generated-jasmin");
-        Path outputFile = codeGenerator.writeToFile(outputDirectory);
-
-        System.out.println("Jasmin-код успешно создан.");
-        System.out.println("Файл: " + outputFile.toAbsolutePath());
-        System.out.println("\nСодержимое файла:");
-        System.out.println(Files.readString(outputFile));
-    }
-
     private static void variableTableTest(List<Token> tokens) {
         VariableTable variableTable = new VariableTable(tokens);
 
