@@ -26,7 +26,7 @@
       <Insets bottom="15.0" left="15.0" right="15.0" top="15.0" />
    </padding>
    <children>
-      <TextArea fx:id="codeTextArea" editable="false" prefHeight="200.0" prefWidth="200.0" />
+      <TextArea fx:id="codeTextArea" editable="true" prefHeight="200.0" prefWidth="200.0" />
       <TableView fx:id="operationTable" prefHeight="200.0" prefWidth="200.0" GridPane.rowIndex="1">
         <columns>
           <TableColumn fx:id="operatorColumn" prefWidth="75.0" text="Оператор" />

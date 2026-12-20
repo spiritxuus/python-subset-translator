@@ -1,17 +1,32 @@
 package ru.study.pytranslator.ui;
 
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
+import javafx.stage.FileChooser;
 import ru.study.pytranslator.lexer.Lexer;
+import ru.study.pytranslator.lexer.LexerException;
 import ru.study.pytranslator.lexer.Token;
+import ru.study.pytranslator.parser.ParseException;
+import ru.study.pytranslator.parser.ascending.AscendingParser;
 import ru.study.pytranslator.translation.OperationRow;
+import ru.study.pytranslator.translation.TranslationResult;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainController {
-
     //Поле исходного кода
     @FXML
     private TextArea codeTextArea;
@@ -57,15 +72,131 @@ public class MainController {
 
     private final Lexer lexer = new Lexer();
 
+    @FXML
+    private void initialize() {
+        tokenTypeColumn.setCellValueFactory(
+                cell ->
+                        new ReadOnlyStringWrapper(cell.getValue().getType().toString()));
+        tokenValueColumn.setCellValueFactory(
+                cell ->
+                        new ReadOnlyStringWrapper(cell.getValue().getValue()));
+        tokenLineColumn.setCellValueFactory(
+                cell ->
+                        new ReadOnlyObjectWrapper<>(cell.getValue().getLine()));
+        tokenColumnColumn.setCellValueFactory(
+                cell ->
+                        new ReadOnlyObjectWrapper<>(cell.getValue().getLine()));
+
+        operatorColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(cell.getValue().getOperator()));
+        firstOperandColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(
+                        cell.getValue().getFirstOperand()));
+        secondOperandColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(
+                        cell.getValue().getSecondOperand() == null
+                                ? "" : cell.getValue().getSecondOperand()));
+        resultColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(cell.getValue().getResult()));
+
+        codeTextArea.setPromptText("Введите исходный код или загрузите его из файла...");
+        generatedCodeTextArea.setPromptText("Здесь появится сгенерированный Jasmin-код.");
+        errorTextArea.setPromptText("Здесь будут отображаться ошибки и результат анализа.");
+    }
 
     @FXML
-    void handleAnalyze(ActionEvent event) {
+    private void handleAnalyze(ActionEvent event) {
+        clearResults();
 
+        String source = codeTextArea.getText();
+        if (source == null || source.isBlank()) {
+            showError("Исходный код отсутствует. Введите программу или загрузите файл.");
+            return;
+        }
+
+        List<Token> tokens;
+        try {
+            tokens = lexer.tokenize(source);
+            tokenTable.getItems().setAll(tokens);
+        } catch (LexerException exception) {
+            showError(exception.getMessage());
+            return;
+        }
+
+        AscendingParser parser = new AscendingParser(tokens);
+        try {
+            parser.parse();
+
+            updateOperationTable(parser.getTranslationResults());
+
+            String generatedCode = parser.getGeneratedCode();
+            generatedCodeTextArea.setText(generatedCode);
+
+            Path outputFile = parser.writeGeneratedCode(Path.of("target", "generated-jasmin"));
+
+            errorTextArea.setText("Ошибок не обнаружено.\n\n" +
+                            "Анализ программы успешно завершён.\n" +
+                            "Jasmin-код сохранён:\n" +
+                            outputFile.toAbsolutePath());
+        } catch (ParseException exception) {
+            updateOperationTable(parser.getTranslationResults());
+            showError(exception.getMessage());
+        } catch (IOException exception) {
+            showError("Ошибка сохранения Jasmin-кода:\n" + exception.getMessage());
+        } catch (RuntimeException exception) {
+            exception.printStackTrace();
+            showError("Внутренняя ошибка приложения:\n" + exception.getMessage());
+        }
     }
 
     @FXML
     void handleLoadFile(ActionEvent event) {
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Выберите файл с исходным кодом");
 
+        fileChooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Исходные файлы", "*.py", "*.txt"),
+                new FileChooser.ExtensionFilter("Все файлы", "*.*"));
+
+        Path examplesPath = Paths.get(System.getProperty("user.dir"), "src", "main", "resources", "examples");
+        File initialDir = examplesPath.toFile();
+        if (initialDir.exists() && initialDir.isDirectory()) {
+            fileChooser.setInitialDirectory(initialDir);
+        }
+
+        File selectedFile = fileChooser.showOpenDialog(codeTextArea.getScene().getWindow());
+        if (selectedFile == null) {
+            return;
+        }
+
+        try {
+            String source = Files.readString(selectedFile.toPath(), StandardCharsets.UTF_8);
+            codeTextArea.setText(source);
+            clearResults();
+        } catch (IOException exception) {
+            showError("Ошибка загрузки файла:\n" + exception.getMessage());
+        }
+    }
+
+    private void updateOperationTable(List<TranslationResult> results) {
+        List<OperationRow> rows = new ArrayList<>();
+
+        for (TranslationResult result : results) {
+            rows.addAll(result.getOperationMatrix());
+        }
+
+        operationTable.getItems().setAll(rows);
+    }
+
+    private void clearResults() {
+        tokenTable.getItems().clear();
+        operationTable.getItems().clear();
+        generatedCodeTextArea.clear();
+        errorTextArea.clear();
+    }
+
+    private void showError(String message) {
+        errorTextArea.setText(message);
     }
 
 }
