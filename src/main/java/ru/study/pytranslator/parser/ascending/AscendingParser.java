@@ -4,6 +4,7 @@ import ru.study.pytranslator.codegen.CodeGenerator;
 import ru.study.pytranslator.lexer.Token;
 import ru.study.pytranslator.lexer.TokenType;
 import ru.study.pytranslator.parser.ParseException;
+import ru.study.pytranslator.semantic.SemanticAnalyzer;
 import ru.study.pytranslator.translation.DijkstraTranslator;
 import ru.study.pytranslator.translation.TranslationException;
 import ru.study.pytranslator.translation.TranslationResult;
@@ -28,6 +29,7 @@ public class AscendingParser {
     //debug
     private boolean debug = true;
     private CodeGenerator codeGenerator;
+    private SemanticAnalyzer semanticAnalyzer;
     private final Deque<CodeGenerator.IfContext> ifContexts = new ArrayDeque<>();
     private boolean pendingConditionIsElif;
     //left variabl from assignment (=)
@@ -44,6 +46,7 @@ public class AscendingParser {
     public void parse() throws ParseException {
         translationResults.clear();
         codeGenerator = new CodeGenerator("GeneratedProgram", tokens);
+        semanticAnalyzer = new SemanticAnalyzer();
         pendingAssignmentTranslation = null;
         pendingLogicalTranslation = null;
         nextToken = 0;
@@ -128,8 +131,9 @@ public class AscendingParser {
 
         if (pendingAssignmentResults.size() == pendingAssignmentTargets.size()) {
             codeGenerator.generateAssignments(new ArrayList<>(pendingAssignmentTargets),
-                    new ArrayList<>(pendingAssignmentResults)
-            );
+                    new ArrayList<>(pendingAssignmentResults));
+
+            semanticAnalyzer.completeAssignment(pendingAssignmentTargets);
 
             pendingAssignmentTargets.clear();
             pendingAssignmentResults.clear();
@@ -143,12 +147,23 @@ public class AscendingParser {
 
         CodeGenerator.IfContext context = ifContexts.pop();
         codeGenerator.endIf(context);
+
+        semanticAnalyzer.endIf();
     }
 
     private TranslationResult translateCurrentExpression() throws ParseException {
         try {
+            int expressionStart = nextToken;
+
             DijkstraTranslator translator = new DijkstraTranslator(tokens, nextToken);
             TranslationResult result = translator.translate();
+
+            semanticAnalyzer.checkExpression(
+                    tokens,
+                    expressionStart,
+                    result.getNextTokenIndex()
+            );
+
             translationResults.add(result);
 
             return result;
@@ -941,6 +956,8 @@ public class AscendingParser {
 
                         codeGenerator.beginElif(ifContexts.peek(), pendingLogicalTranslation);
                     } else {
+                        semanticAnalyzer.beginIf();
+
                         CodeGenerator.IfContext context = codeGenerator.beginIf(pendingLogicalTranslation);
                         ifContexts.push(context);
                     }
@@ -1377,6 +1394,8 @@ public class AscendingParser {
     private void state51() throws ParseException {
         switch (topSymbol()) {
             case "elif":
+                semanticAnalyzer.beginElif();
+
                 pendingLogicalTranslation = translateCurrentExpression();
                 pendingConditionIsElif = true;
                 shift(TokenType.LPAR, TokenType.NOT, TokenType.IDENTIFIER, TokenType.LITERAL);
@@ -1497,6 +1516,8 @@ public class AscendingParser {
                 if (ifContexts.isEmpty()) {
                     throw error("конструкция if перед else");
                 }
+
+                semanticAnalyzer.beginElse();
 
                 codeGenerator.beginElse(ifContexts.peek());
                 shift(TokenType.COLON);

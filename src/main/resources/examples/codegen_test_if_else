@@ -1,0 +1,8 @@
+if a > b:
+    x = 1
+elif a == b:
+    x = 2
+elif a < b:
+    x = 3
+else:
+    x = 4

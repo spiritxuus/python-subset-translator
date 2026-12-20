@@ -1,0 +1,6 @@
+conditi = 1
+
+if conditi > 0:
+    x = 10
+
+y = x

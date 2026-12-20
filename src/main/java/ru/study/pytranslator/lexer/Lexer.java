@@ -111,9 +111,29 @@ public class Lexer {
                 }
 
                 String number = source.substring(start, index);
-                tokens.add(
-                        new Token(TokenType.LITERAL, number, lineNumber, columnOffset + start + 1)
-                );
+
+                try {
+                    int value = Integer.parseInt(number);
+                    if (value > 65535) {
+                        throw new LexerException("Десятичная константа '" + number +
+                                        "' не помещается в 16 бит. Допустимый диапазон: 0–65535.",
+                                lineNumber,
+                                columnOffset + start + 1);
+                    }
+
+                } catch (NumberFormatException exception) {
+                    throw new LexerException("Десятичная константа '" + number +
+                                    "' не помещается в 16 бит. Допустимый диапазон: 0–65535.",
+                            lineNumber,
+                            columnOffset + start + 1);
+                }
+
+                tokens.add(new Token(
+                        TokenType.LITERAL,
+                        number,
+                        lineNumber,
+                        columnOffset + start + 1));
+
                 continue;
             }
 

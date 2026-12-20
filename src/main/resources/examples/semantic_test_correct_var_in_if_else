@@ -1,0 +1,8 @@
+conditi = 1
+
+if conditi > 0:
+    x = 10
+else:
+    x = 20
+
+y = x

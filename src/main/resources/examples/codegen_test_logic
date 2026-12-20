@@ -1,0 +1,4 @@
+if not (a > b and c <= d) or e != f:
+    x = 10
+else:
+    x = 20

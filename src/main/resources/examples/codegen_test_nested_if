@@ -1,0 +1,8 @@
+if a > b:
+    if c > d:
+        x = 1
+    else:
+        x = 2
+    y = 10
+else:
+    x = 3
