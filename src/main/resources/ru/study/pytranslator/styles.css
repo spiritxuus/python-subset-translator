@@ -1,0 +1,214 @@
+/* ==========================================================================
+   VALVE VGUI / CLASSIC STEAM (2003) / HALF-LIFE THEME
+   ========================================================================== */
+
+.root {
+    /* Основной оливковый фон VGUI */
+    -fx-background-color: #4C5844;
+    -fx-font-family: "Tahoma", "Verdana", sans-serif;
+    -fx-font-size: 12px;
+}
+
+/* ==========================================================================
+   КНОПКИ (Характерные 3D-рамки VGUI без скруглений)
+   ========================================================================== */
+.button {
+    -fx-background-color: #4C5844;
+    -fx-text-fill: #D8DED3;
+    -fx-font-weight: bold;
+    -fx-padding: 6 18 6 18;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    /* Эффект выпуклости: светлый верх и лево, темный низ и право */
+    -fx-border-color: #889180 #282E22 #282E22 #889180;
+    -fx-border-width: 1.5;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: #5A6A50;
+    -fx-text-fill: #C4B550; /* Фирменный золотисто-желтый акцент Valve */
+}
+
+.button:pressed {
+    -fx-background-color: #3E4637;
+    /* Эффект вдавливания: инвертируем свет и тень */
+    -fx-border-color: #282E22 #889180 #889180 #282E22;
+    -fx-padding: 7 17 5 19; /* Сдвиг текста на 1px при нажатии */
+}
+
+/* ==========================================================================
+   ТЕКСТОВЫЕ ПОЛЯ (Вдавленные темные окна терминала)
+   ========================================================================== */
+.text-area {
+    -fx-background-color: #3E4637;
+    -fx-text-fill: #D8DED3;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 13px;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    /* Вдавленная рамка */
+    -fx-border-color: #282E22 #889180 #889180 #282E22;
+    -fx-border-width: 1.5;
+}
+
+/* Внутренняя область прокрутки TextArea (обязательно для JavaFX) */
+.text-area .content {
+    -fx-background-color: #3E4637;
+    -fx-background-radius: 0;
+}
+
+.text-area:focused {
+    -fx-border-color: #C4B550;
+}
+
+/* Особый стиль для окна ошибок (как предупреждения костюма HEV) */
+#errorTextArea {
+    -fx-text-fill: #FF9C00; /* Ярко-оранжевый цвет HEV Suit */
+    -fx-font-weight: bold;
+}
+
+#errorTextArea .content {
+    -fx-background-color: #2E3429;
+}
+
+/* Окно сгенерированного кода — чуть более золотистый оттенок текста */
+#generatedCodeTextArea {
+    -fx-text-fill: #E2D686;
+}
+
+/* ==========================================================================
+   ТАБЛИЦЫ (В стиле браузера серверов Counter-Strike / Half-Life)
+   ========================================================================== */
+.table-view {
+    -fx-background-color: #3E4637;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-border-color: #282E22 #889180 #889180 #282E22;
+    -fx-border-width: 1.5;
+}
+
+/* Заголовки столбцов */
+.table-view .column-header-background {
+    -fx-background-color: #4C5844;
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: #4C5844;
+    -fx-border-color: #889180 #282E22 #282E22 #889180;
+    -fx-border-width: 1;
+    -fx-size: 26px;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #C4B550;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER-LEFT;
+}
+
+/* Строки и ячейки таблицы */
+.table-row-cell {
+    -fx-background-color: #3E4637;
+    -fx-border-color: transparent;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #384031; /* Легкая зебра для читаемости */
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #958831; /* Оливково-золотое выделение строки как в списке серверов */
+}
+
+.table-cell {
+    -fx-text-fill: #D8DED3;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-border-color: transparent #2E3429 transparent transparent;
+}
+
+.table-row-cell:selected .table-cell {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+}
+
+/* Пустая область внизу таблицы, если строк мало */
+.table-view .virtual-flow .clipped-container .sheet .table-row-cell:empty {
+    -fx-background-color: #3E4637;
+}
+
+/* ==========================================================================
+   СКРОЛЛБАРЫ (Олдскульные прямоугольные ползунки)
+   ========================================================================== */
+.scroll-bar:vertical,
+.scroll-bar:horizontal {
+    -fx-background-color: #3E4637;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #4C5844;
+    -fx-background-radius: 0;
+    -fx-border-color: #889180 #282E22 #282E22 #889180;
+    -fx-border-width: 1;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: #5A6A50;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-background-color: #4C5844;
+    -fx-background-radius: 0;
+    -fx-border-color: #889180 #282E22 #282E22 #889180;
+    -fx-border-width: 1;
+}
+
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-background-color: #D8DED3;
+}
+
+.table-view .corner {
+    -fx-background-color: #4C5844;
+}
+
+/* ==========================================================================
+   ВЫПАДАЮЩИЙ СПИСОК (ComboBox VGUI)
+   ========================================================================== */
+.combo-box {
+    -fx-background-color: #4C5844;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-border-color: #889180 #282E22 #282E22 #889180;
+    -fx-border-width: 1.5;
+    -fx-padding: 2 6 2 6;
+}
+
+.combo-box .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #D8DED3;
+    -fx-font-weight: bold;
+}
+
+.combo-box .arrow {
+    -fx-background-color: #D8DED3;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #3E4637;
+    -fx-border-color: #889180 #282E22 #282E22 #889180;
+    -fx-border-width: 1.5;
+}
+
+.combo-box-popup .list-cell {
+    -fx-background-color: #3E4637;
+    -fx-text-fill: #D8DED3;
+}
+
+.combo-box-popup .list-cell:hover,
+.combo-box-popup .list-cell:selected {
+    -fx-background-color: #958831;
+    -fx-text-fill: #FFFFFF;
+}
+

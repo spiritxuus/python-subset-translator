@@ -505,14 +505,4 @@ public class DescendingParser {
                         ", но обнаружен конец файла.", line, column
         );
     }
-
-    //TODO: убрать заглушку
-    private void skipExpressionTokens(int count, String expressionName) throws ParseException {
-        for (int i = 0; i < count; i++) {
-            if (current() == null) {
-                throw error("продолжение " + expressionName);
-            }
-            advance();
-        }
-    }
 }

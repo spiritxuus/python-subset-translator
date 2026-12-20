@@ -11,7 +11,7 @@ import java.util.List;
 
 public class Lexer {
     private static final int INDENT_WIDTH = 4;
-    private static final int MAX_IDENTIFIER_LENGTH = 8; //TODO: подумать
+    private static final int MAX_IDENTIFIER_LENGTH = 8;
 
 
     public List<Token> tokenize(Path path) throws IOException, LexerException {

@@ -64,7 +64,6 @@ public class AscendingParser {
         stateStack.push(0);
         indentStack.push(0);
 
-        //TODO: ?
         long maxSteps = Math.max(200, tokens.size() * 100L + 100);
         long steps = 0;
 
@@ -194,8 +193,7 @@ public class AscendingParser {
             System.out.println("State: " + state +
                             " | Stack: " + lexemeStack +
                             " | State stack: " + stateStack +
-                            " | Input: " + currentInput()
-            );
+                            " | Input: " + currentInput());
         }
 
 

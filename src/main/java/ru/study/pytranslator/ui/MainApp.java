@@ -18,6 +18,8 @@ public class MainApp extends Application {
         Parent root = loader.load();
 
         Scene scene = new Scene(root);
+        scene.getStylesheets().add(
+                getClass().getResource("/ru/study/pytranslator/styles2.css").toExternalForm());
 
         stage.setTitle("Python Subset Translator");
         stage.setScene(scene);

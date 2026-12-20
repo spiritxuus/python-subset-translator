@@ -4,10 +4,8 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
-import javafx.scene.control.TextArea;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
 import javafx.stage.FileChooser;
 import ru.study.pytranslator.lexer.Lexer;
 import ru.study.pytranslator.lexer.LexerException;
@@ -25,6 +23,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class MainController {
     //Поле исходного кода
@@ -70,6 +69,9 @@ public class MainController {
     @FXML
     private TextArea generatedCodeTextArea;
 
+    @FXML
+    private ComboBox<String> themeComboBox;
+
     private final Lexer lexer = new Lexer();
 
     @FXML
@@ -85,7 +87,7 @@ public class MainController {
                         new ReadOnlyObjectWrapper<>(cell.getValue().getLine()));
         tokenColumnColumn.setCellValueFactory(
                 cell ->
-                        new ReadOnlyObjectWrapper<>(cell.getValue().getLine()));
+                        new ReadOnlyObjectWrapper<>(cell.getValue().getColumn()));
 
         operatorColumn.setCellValueFactory(cell ->
                 new ReadOnlyStringWrapper(cell.getValue().getOperator()));
@@ -102,6 +104,11 @@ public class MainController {
         codeTextArea.setPromptText("Введите исходный код или загрузите его из файла...");
         generatedCodeTextArea.setPromptText("Здесь появится сгенерированный Jasmin-код.");
         errorTextArea.setPromptText("Здесь будут отображаться ошибки и результат анализа.");
+
+        themeComboBox.getItems().addAll("Half-Life 2 (Source)",
+                "Half-Life 1 (VGUI)",
+                "Стандартная (Modena)");
+        themeComboBox.setValue("Half-Life 2 (Source)");
     }
 
     @FXML
@@ -175,6 +182,28 @@ public class MainController {
             clearResults();
         } catch (IOException exception) {
             showError("Ошибка загрузки файла:\n" + exception.getMessage());
+        }
+    }
+
+    @FXML
+    void handleThemeChange() {
+        Scene scene = codeTextArea.getScene();
+        if (scene == null) {
+            return;
+        }
+
+        scene.getStylesheets().clear();
+
+        String selected = themeComboBox.getValue();
+        String cssPath = switch (selected) {
+            case "Half-Life 1 (VGUI)" -> "/ru/study/pytranslator/styles.css";
+            case "Half-Life 2 (Source)" -> "/ru/study/pytranslator/styles2.css";
+            default -> null;
+        };
+
+        if (cssPath != null) {
+            String cssUrl = Objects.requireNonNull(getClass().getResource(cssPath)).toExternalForm();
+            scene.getStylesheets().add(cssUrl);
         }
     }
 
