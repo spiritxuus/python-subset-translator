@@ -72,6 +72,9 @@ public class MainController {
     @FXML
     private ComboBox<String> themeComboBox;
 
+    @FXML
+    private ComboBox<String> fontSizeComboBox;
+
     private final Lexer lexer = new Lexer();
 
     @FXML
@@ -105,10 +108,17 @@ public class MainController {
         generatedCodeTextArea.setPromptText("Здесь появится сгенерированный Jasmin-код.");
         errorTextArea.setPromptText("Здесь будут отображаться ошибки и результат анализа.");
 
-        themeComboBox.getItems().addAll("Half-Life 2 (Source)",
-                "Half-Life 1 (VGUI)",
+        themeComboBox.getItems().addAll("Source like",
+                "HL1",
                 "Стандартная (Modena)");
-        themeComboBox.setValue("Half-Life 2 (Source)");
+        themeComboBox.setValue("Source like");
+
+        fontSizeComboBox.getItems().addAll("Стандарт",
+                "125%",
+                "150%",
+                "175%",
+                "200%");
+        fontSizeComboBox.setValue("Стандарт");
     }
 
     @FXML
@@ -162,7 +172,7 @@ public class MainController {
         fileChooser.setTitle("Выберите файл с исходным кодом");
 
         fileChooser.getExtensionFilters().addAll(
-                new FileChooser.ExtensionFilter("Исходные файлы", "*.py", "*.txt"),
+                new FileChooser.ExtensionFilter("Исходные файлы", "*.py"),
                 new FileChooser.ExtensionFilter("Все файлы", "*.*"));
 
         Path examplesPath = Paths.get(System.getProperty("user.dir"), "src", "main", "resources", "examples");
@@ -196,8 +206,8 @@ public class MainController {
 
         String selected = themeComboBox.getValue();
         String cssPath = switch (selected) {
-            case "Half-Life 1 (VGUI)" -> "/ru/study/pytranslator/styles.css";
-            case "Half-Life 2 (Source)" -> "/ru/study/pytranslator/styles2.css";
+            case "HL1" -> "/ru/study/pytranslator/styles.css";
+            case "Source like" -> "/ru/study/pytranslator/styles2.css";
             default -> null;
         };
 
@@ -205,6 +215,34 @@ public class MainController {
             String cssUrl = Objects.requireNonNull(getClass().getResource(cssPath)).toExternalForm();
             scene.getStylesheets().add(cssUrl);
         }
+    }
+
+    @FXML
+    void handleFontSizeChange() {
+        Scene scene = codeTextArea.getScene();
+        if (scene == null) {
+            return;
+        }
+
+        String selected = fontSizeComboBox.getValue();
+        if (selected == null) {
+            return;
+        }
+
+        String fontSizeStyle = switch (selected) {
+            case "125%" -> "-fx-font-size: 15px;";
+            case "150%" -> "-fx-font-size: 18px;";
+            case "175%" -> "-fx-font-size: 21px;";
+            case "200%" -> "-fx-font-size: 24px;";
+            default -> "";
+        };
+
+        scene.getRoot().setStyle(fontSizeStyle);
+        codeTextArea.setStyle(fontSizeStyle);
+        generatedCodeTextArea.setStyle(fontSizeStyle);
+        errorTextArea.setStyle(fontSizeStyle);
+        tokenTable.setStyle(fontSizeStyle);
+        operationTable.setStyle(fontSizeStyle);
     }
 
     private void updateOperationTable(List<TranslationResult> results) {

@@ -45,6 +45,7 @@
                <Button fx:id="loadFileButton" mnemonicParsing="false" onAction="#handleLoadFile" text="Загрузить файл" />
                <Button fx:id="analyzeButton" mnemonicParsing="false" onAction="#handleAnalyze" text="Анализировать " />
                <ComboBox fx:id="themeComboBox" onAction="#handleThemeChange" prefWidth="170.0" />
+               <ComboBox fx:id="fontSizeComboBox" onAction="#handleFontSizeChange" prefWidth="150.0" />
            </children>
        </HBox>
        <TableView fx:id="tokenTable" prefHeight="200.0" prefWidth="200.0" GridPane.columnIndex="1" GridPane.rowSpan="2">
